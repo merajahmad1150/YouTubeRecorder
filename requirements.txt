@@ -1,0 +1,10 @@
+# YouTube Recorder - required Python packages (installed by setup.bat with uv).
+# External programs (not pip): FFmpeg + FFprobe, and optionally ONE of Brave / Chrome / Edge. The installer fetches FFmpeg for you.
+# Keep in sync with pyproject.toml - scripts/check_requirements.py verifies it against the real imports.
+
+websocket-client>=1.8      # talks to the recorder browser (Chrome DevTools Protocol)
+flask>=3.0                 # Wi-Fi web page
+waitress>=3.0              # serves the Wi-Fi web page (localhost / LAN)
+numpy>=1.26                # screenshot finder: sharpness / shake / similarity measurements
+yt-dlp[default]>=2026.7.4  # lists the available qualities of a video (+ the old cut method)
+streamlink>=8.0            # LIVE STREAM tab

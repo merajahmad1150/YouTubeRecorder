@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YouTube Recorder</title><link rel="icon" href="/logo.png">
+<style>
+:root{--bg:#10101c;--panel:#181830;--line:#34346a;--text:#eef0ff;--muted:#9aa3d0;--cy:#22d3ee;--vi:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Segoe UI,system-ui,sans-serif}
+header{padding:14px 16px;background:linear-gradient(90deg,#6d28d9,#2563eb,#06b6d4);display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:21px}header p{margin:3px 0 0;opacity:.9;font-size:13px}header img{border-radius:10px}
+main{max-width:800px;margin:0 auto;padding:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.hidden{display:none!important}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:13px}label b{font-size:15px;color:var(--text)}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c0c18;color:var(--text);font-size:15px}
+input[type=checkbox]{width:auto}input[type=range]{padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+button{border:0;border-radius:9px;color:#fff;font-weight:700;padding:11px 15px;font-size:15px;cursor:pointer;margin:6px 6px 0 0}
+.b1{background:linear-gradient(90deg,#2563eb,#06b6d4)}.b2{background:linear-gradient(90deg,#ef4444,#f59e0b)}.b3{background:linear-gradient(90deg,#64748b,#475569)}
+.b4{background:linear-gradient(90deg,#8b5cf6,#ec4899)}.b5{background:linear-gradient(90deg,#06b6d4,#8b5cf6)}.sm{padding:8px 11px;font-size:13px}
+button:disabled{opacity:.45}.bar{height:16px;background:#0c0c18;border-radius:8px;overflow:hidden;margin-top:10px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#06b6d4);transition:width .4s}
+pre{background:#0c0c18;border:1px solid var(--line);border-radius:8px;padding:10px;height:220px;overflow:auto;font:12px Consolas,monospace;white-space:pre-wrap;margin:0}
+pre.s{height:auto;max-height:200px}
+.muted{color:var(--muted);font-size:13px}.ok{color:#34d399}.bad{color:#f87171}.warn{color:#fde047}.imp{color:#5eead4;font-weight:700}.dim{color:#5f6788}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;margin:0;background:#212145;color:var(--muted)}.tabs button.on{background:linear-gradient(90deg,#8b5cf6,#2563eb);color:#fff}
+#cv{width:100%;background:#05050c;border:1px solid var(--line);border-radius:8px;touch-action:none;outline:none;display:block;margin-top:8px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}
+.shot{background:#0c0c18;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px}.shot img{width:100%;border-radius:5px;display:block}
+.tt{font:600 13px Consolas,monospace;color:var(--cy)}
+</style></head><body>
+<header><img src="/logo.png" width="44" height="44" alt=""><div><h1>YouTube Recorder</h1><p>Runs on your PC - this page just controls it</p></div></header>
+<main>
+
+<div class="card" id="lock">
+ <label><b>PIN</b> (shown on the PC window / log)</label>
+ <input id="pin" inputmode="numeric" autocomplete="off" placeholder="6 digits">
+ <button class="b1" id="btnUnlock">🔓 Unlock</button><span class="muted" id="lockmsg"></span>
+</div>
+<div class="card hidden" id="unlocked"><span class="ok" id="unlockedMsg">🔓 Connected to the PC.</span>
+ <button class="b3 sm" id="btnLock" title="Forget the PIN on this device and hide the controls">Lock</button>
+ <button class="b3 sm" id="btnQuit" title="Closes the recorder program on the PC (only needed when its window is hidden).">⏻ Quit app on PC</button></div>
+
+<div id="app" class="hidden">
+<div class="card">
+ <label><b>● YouTube link</b></label><input id="url" placeholder="https://www.youtube.com/watch?v=...">
+ <button class="b1" id="btnCheck" title="Reads the title, length and real qualities. Nothing is downloaded.">🔍 Check video</button><div class="muted" id="info"></div>
+ <label><b>✎ Name</b> (file / folder name, Roman letters - e.g. Bhardo Jholi Meri Ya Muhammad)</label><input id="name" placeholder="empty = video title + time range">
+ <label><b>★ Quality</b> (never below the minimum set on the PC, default 1080p)</label><select id="quality"><option value="0">Best available</option></select>
+</div>
+
+<div class="card">
+ <div class="tabs"><button id="tabRec" class="on">● Record</button><button id="tabShots">📸 Screenshots</button></div>
+
+ <div id="pRec">
+  <div class="row"><div><label><b>▶ Start</b> (HH:MM:SS or MM:SS.ms)</label><input id="start" value="00:00:00"></div><div><label><b>■ End</b></label><input id="end" value="00:01:00"></div></div>
+  <div class="row"><div><label>◆ Codec</label><select id="codec"><option value="auto">Auto</option><option value="h264">H.264 only</option><option value="vp9">VP9 (1440p/4K)</option><option value="any">Any</option></select></div>
+  <div><label>⚙ Engine</label><select id="engine"><option value="auto">Auto</option><option value="direct">Direct (no browser)</option><option value="tap">Browser stream-tap</option><option value="capture">Compatibility</option></select></div></div>
+  <div class="row"><div><label>✂ Cut</label><select id="cut"><option value="exact">Exact (re-encode)</option><option value="copy">Lossless copy</option></select></div>
+  <div><label>▣ Format</label><select id="format"><option>MKV</option><option>MP4</option></select></div>
+  <div><label>⚡ Speed</label><select id="speed"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></div></div>
+  <button class="b2" id="btnStart" title="Download the part, cut it exactly, verify it.">● START RECORDING</button>
+  <button class="b5" id="btnSim" title="Dry run: shows streams, size, rough time and file name - downloads nothing.">🔮 Simulate</button>
+ </div>
+
+ <div id="pShots" class="hidden">
+  <div class="row"><div><label><b>▶ From</b></label><input id="s_from" value="00:00:00"></div><div><label><b>■ To</b></label><input id="s_to" value="00:01:00"></div></div>
+  <div class="row"><div><label>Minimum shots</label><input id="s_min" type="number" min="1" value="3"></div><div><label>Maximum shots</label><input id="s_max" type="number" min="1" value="12"></div></div>
+  <label><input type="checkbox" id="s_faces" checked> 👤 Rate faces (eyes open, natural expression, looking at camera)</label>
+  <label><input type="checkbox" id="s_prefer" checked> Prefer people over empty scenes</label>
+  <div class="muted" id="cropInfo">Crop: off (full frame). Load the preview below to place a crop box.</div>
+  <button class="b4" id="btnShots" title="Downloads only that part, scans every frame for sharp, steady, different moments and saves lossless PNG.">📸 FIND BEST SCREENSHOTS</button>
+ </div>
+
+ <button class="b3" id="btnStop" title="Stop the running job.">■ STOP</button>
+ <div class="bar"><i id="bar"></i></div><div class="muted" id="phase">Idle</div><div id="result"></div><div class="shots" id="gallery"></div>
+</div>
+
+<div class="card">
+ <b>🎞 Frame preview</b> <span class="muted">(shows a frame without downloading the video; arrow keys step one frame)</span><br>
+ <button class="b4 sm" id="btnPv" title="Needs 'Check video' first. Only a tiny piece of the video is fetched.">🖼 Load preview</button>
+ <span class="muted" id="pvInfo"></span>
+ <canvas id="cv" tabindex="0" width="960" height="540"></canvas>
+ <input type="range" id="sl" min="0" max="1" step="0.1" value="0">
+ <div class="tt" id="pvT">--:--:--.---</div>
+ <div>
+  <button class="b3 sm" data-sec="-10">◀◀ 10s</button><button class="b3 sm" data-sec="-1">◀ 1s</button><button class="b3 sm" data-step="-1">◀ frame</button>
+  <button class="b3 sm" data-step="1">frame ▶</button><button class="b3 sm" data-sec="1">1s ▶</button><button class="b3 sm" data-sec="10">10s ▶▶</button>
+ </div>
+ <div><button class="b1 sm" id="useStart">⇥ Use as START / FROM</button><button class="b1 sm" id="useEnd">Use as END / TO ⇤</button></div>
+ <div class="row" style="margin-top:8px"><div><label><input type="checkbox" id="cropOn"> Crop screenshots</label></div>
+  <div><select id="ratio"><option value="free">Free</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="16:9">16:9</option>
+  <option value="9:16">9:16</option><option value="3:2">3:2</option><option value="2:3">2:3</option><option value="5:4">5:4</option><option value="4:5">4:5</option><option value="21:9">21:9</option><option value="orig">Original (whole frame)</option></select></div>
+  <div><button class="b3 sm" id="cropReset" style="margin-top:0">Reset box</button></div></div>
+ <div class="muted">Crop box: drag inside = move, drag a corner = resize, mouse wheel = size. Click the picture, then ← → = 1 frame, Shift = 1 s, Ctrl = 10 s.</div>
+</div>
+
+<div class="card"><label><b>Log</b></label><pre id="log"></pre></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PIN='',since=0,timer=null,active='rec';
+const pv={ready:false,t:0,w:0,h:0,fps:30,dur:0,busy:false,pend:null,img:null};
+let box=null,ratio=null,drag=null,k=1;
+const H=()=>({'Content-Type':'application/json','X-PIN':PIN});
+const fmt=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+s.toFixed(3).padStart(6,'0')};
+const clean=t=>fmt(t).replace(/0+$/,'').replace(/\.$/,'');
+
+/* unlock / lock - nothing is polled before the PIN is accepted, so a wrong PIN can never flood the PC's log */
+function showApp(){$('lock').classList.add('hidden');$('unlocked').classList.remove('hidden');$('app').classList.remove('hidden')}
+function lockApp(msg){clearTimeout(timer);PIN='';sessionStorage.removeItem('pin');$('lock').classList.remove('hidden');$('unlocked').classList.add('hidden');$('app').classList.add('hidden');$('lockmsg').textContent=msg||''}
+async function tryPin(p,silent){
+  if(!p)return false;PIN=p;if(!silent)$('lockmsg').textContent='Checking ...';
+  try{const r=await fetch('/api/auth',{method:'POST',headers:H()});
+    if(r.ok){sessionStorage.pin=p;$('lockmsg').textContent='';showApp();since=0;$('log').textContent='';
+      $('unlockedMsg').textContent='✔ Correct PIN - unlocked';setTimeout(()=>{$('unlockedMsg').textContent='🔓 Connected to the PC.'},4000);tick();return true}
+    PIN='';sessionStorage.removeItem('pin');if(!silent)$('lockmsg').innerHTML='<span class="bad">✖ Wrong PIN</span> - check the PIN shown in the PC window / log (it changes at every start). After 5 different wrong PINs wait a minute.';
+  }catch(e){PIN='';$('lockmsg').textContent='Cannot reach the PC.'}
+  return false}
+$('btnUnlock').onclick=()=>tryPin($('pin').value.trim(),false);
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnUnlock').click()});
+$('btnLock').onclick=()=>{$('pin').value='';lockApp('Locked.')};
+$('btnQuit').onclick=async()=>{if(confirm('Close the recorder program on the PC?')){try{const r=await api('/api/quit','POST');alert(r.message||'closing')}catch(e){}}};
+if(sessionStorage.pin){$('pin').value=sessionStorage.pin;tryPin(sessionStorage.pin,true)}
+
+async function api(u,method,body){
+  const r=await fetch(u,{method:method||'GET',headers:H(),body:body?JSON.stringify(body):undefined});
+  if(r.status===403){lockApp('The PIN was refused - enter it again.');throw new Error('403')}
+  return r.json()}
+
+/* tabs */
+function setTab(t){active=t;$('tabRec').classList.toggle('on',t==='rec');$('tabShots').classList.toggle('on',t==='shots');
+  $('pRec').classList.toggle('hidden',t!=='rec');$('pShots').classList.toggle('hidden',t!=='shots')}
+$('tabRec').onclick=()=>setTab('rec');$('tabShots').onclick=()=>setTab('shots');
+
+/* commands */
+const q=()=>+$('quality').value||0;
+$('btnCheck').onclick=()=>api('/api/check','POST',{url:$('url').value});
+function recPayload(dry){return {url:$('url').value,name:$('name').value,start:$('start').value,end:$('end').value,quality_height:q(),codec:$('codec').value,engine:$('engine').value,cut:$('cut').value,format:$('format').value,speed:+$('speed').value,verify:true,dry_run:dry}}
+$('btnStart').onclick=async()=>{const r=await api('/api/start','POST',recPayload(false));if(!r.ok)alert(r.message||r.error)};
+$('btnSim').onclick=async()=>{const r=await api('/api/start','POST',recPayload(true));if(!r.ok)alert(r.message||r.error)};
+$('btnShots').onclick=async()=>{
+  const r=await api('/api/shots','POST',{url:$('url').value,name:$('name').value,start:$('s_from').value,end:$('s_to').value,quality_height:q(),min_count:+$('s_min').value,max_count:+$('s_max').value,use_faces:$('s_faces').checked,prefer_faces:$('s_prefer').checked,crop:cropOut()});
+  if(!r.ok)alert(r.message||r.error)};
+$('btnStop').onclick=()=>api('/api/stop','POST');
+
+/* polling */
+async function tick(){
+  if(!PIN)return;
+  try{const r=await fetch('/api/state?since='+since,{headers:H()});
+    if(r.status===403){lockApp('The PIN was refused - enter it again.');return}
+    const s=await r.json();
+    $('info').textContent=s.check.busy?'Reading video details ...':(s.check.error?'Check failed: '+s.check.error:s.check.info);
+    const sel=$('quality');if(s.check.qualities.length&&sel.dataset.n!=s.check.qualities.length){sel.innerHTML=s.check.qualities.map(o=>`<option value="${+o.height||0}">${esc(o.label)}</option>`).join('');sel.dataset.n=s.check.qualities.length}
+    const j=s.job;$('bar').style.width=(j.progress*100)+'%';$('phase').textContent=j.phase;
+    $('btnStart').disabled=$('btnSim').disabled=$('btnShots').disabled=j.busy;
+    renderResult(j);
+    const p=s.preview;
+    $('pvInfo').textContent=p.busy?'Loading ...':(p.error?'preview error: '+p.error:(p.ready?`${p.width}x${p.height} @ ${(+p.fps).toFixed(2)} fps`:''));
+    if(p.ready&&!pv.ready){pv.ready=true;pv.w=p.width;pv.h=p.height;pv.fps=p.fps||30;pv.dur=p.duration||0;$('sl').max=pv.dur;box=null;pvGo({t:parseFloat(active==='rec'?$('start').value:$('s_from').value)||0})}
+    if(!p.ready)pv.ready=false;
+    const log=$('log');for(const l of s.log){since=Math.max(since,l.id);const cls=/WARNING|ERROR|FAILED|CRASH/.test(l.t)?'warn':(/DONE|SHOT \d|Chosen|Output|SIMULATION|Download \d/.test(l.t)?'imp':(/DEBUG/.test(l.t)?'dim':''));
+      const d=document.createElement('div');d.className=cls;d.textContent=l.t;log.appendChild(d)}
+    if(s.log.length){while(log.childNodes.length>600)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
+  }catch(e){}
+  timer=setTimeout(tick,1200)}
+let lastRes=null;
+function renderResult(j){
+  const R=j.result,key=JSON.stringify(R);if(key===lastRes)return;lastRes=key;
+  const el=$('result'),gal=$('gallery');gal.innerHTML='';
+  if(!R){el.innerHTML='';return}
+  if(!R.ok){el.innerHTML='<span class="bad">'+esc(R.error||'failed')+'</span>';return}
+  if(R.lines){el.innerHTML='<pre class="s">'+esc(R.lines.join('\n'))+'</pre>';return}
+  if(R.shots){el.innerHTML='<span class="ok">Saved on the PC: '+esc(R.output)+'</span>'+(R.warnings&&R.warnings.length?'<div class="warn">'+esc(R.warnings.join(' | '))+'</div>':'');
+    R.shots.forEach((s,i)=>{const d=document.createElement('div');d.className='shot';
+      const eyes=s.eyes_open!==undefined?' | eyes '+s.eyes_open+' expr '+s.expression:'';
+      const u='/api/shotfile/'+i+'?pin='+encodeURIComponent(PIN);
+      d.innerHTML='<a href="'+u+'" target="_blank"><img loading="lazy" src="'+u+'"></a><div class="tt">'+esc(clean(s.time))+'</div><div class="muted">score '+esc(s.score)+esc(eyes)+'</div>';
+      gal.appendChild(d)});return}
+  el.innerHTML='<span class="ok">Saved on the PC: '+esc(R.output)+'</span>'}
+
+/* preview */
+$('btnPv').onclick=async()=>{pv.ready=false;const r=await api('/api/preview/load','POST',{url:$('url').value,quality_height:q()});if(!r.ok)alert(r.message||r.error)};
+function merge(old,n){if(!old)return n;if(n.step!==undefined&&old.step!==undefined)return {step:old.step+n.step};
+  if(n.step!==undefined&&old.t!==undefined)return {t:old.t+n.step/pv.fps};return n}
+async function pvGo(req){
+  if(!pv.ready)return;if(pv.busy){pv.pend=merge(pv.pend,req);return}
+  pv.busy=true;
+  try{const url='/api/preview/frame?cur='+pv.t+(req.step!==undefined?'&step='+req.step:'&t='+Math.max(0,req.t));
+    const r=await fetch(url,{headers:{'X-PIN':PIN}});if(r.status===403){lockApp('The PIN was refused - enter it again.');pv.busy=false;return}
+    if(!r.ok)throw new Error((await r.json()).error||r.status);
+    const t=parseFloat(r.headers.get('X-Frame-Time'));const blob=await r.blob();const img=new Image();
+    img.onload=()=>{pv.img=img;pv.t=t;$('sl').value=t;$('pvT').textContent=fmt(t);draw()};img.src=URL.createObjectURL(blob)
+  }catch(e){$('pvInfo').textContent='preview error: '+e.message}
+  pv.busy=false;if(pv.pend){const n=pv.pend;pv.pend=null;pvGo(n)}}
+$('sl').addEventListener('input',()=>{$('pvT').textContent=fmt(+$('sl').value)});
+$('sl').addEventListener('change',()=>pvGo({t:+$('sl').value}));
+document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>pvGo({t:pv.t+ +b.dataset.sec}));
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>pvGo({step:+b.dataset.step}));
+$('cv').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const s=e.key==='ArrowLeft'?-1:1;
+  if(e.ctrlKey)pvGo({t:pv.t+10*s});else if(e.shiftKey)pvGo({t:pv.t+s});else pvGo({step:s})}});
+$('useStart').onclick=()=>{(active==='rec'?$('start'):$('s_from')).value=clean(pv.t)};
+$('useEnd').onclick=()=>{(active==='rec'?$('end'):$('s_to')).value=clean(pv.t)};
+
+/* crop box (source pixels) */
+const clampB=b=>{const w=Math.max(1,Math.min(Math.round(b.w),pv.w)),h=Math.max(1,Math.min(Math.round(b.h),pv.h));return {x:Math.max(0,Math.min(Math.round(b.x),pv.w-w)),y:Math.max(0,Math.min(Math.round(b.y),pv.h-h)),w,h}};
+function fit(r,f){f=f||0.8;if(r==='orig'||(r!==null&&r<0))return {x:0,y:0,w:pv.w,h:pv.h};let w,h;if(!r){w=pv.w*f;h=pv.h*f}else{w=Math.min(pv.w,pv.h*r);h=w/r;w*=f;h*=f}return clampB({x:(pv.w-w)/2,y:(pv.h-h)/2,w,h})}
+function parseRatio(v){if(v==='free')return null;if(v==='orig')return -1;const a=v.split(':').map(Number);return a[0]/a[1]}
+function enforce(b,r){if(!r||r<0)return clampB(b);const cx=b.x+b.w/2,cy=b.y+b.h/2,area=b.w*b.h;let h=Math.sqrt(area/r),w=h*r;if(w>pv.w){w=pv.w;h=w/r}if(h>pv.h){h=pv.h;w=h*r}return clampB({x:cx-w/2,y:cy-h/2,w,h})}
+function corner(b,c,px,py,r){const ax=c.includes('w')?b.x+b.w:b.x,ay=c.includes('n')?b.y+b.h:b.y;px=Math.max(0,Math.min(px,pv.w));py=Math.max(0,Math.min(py,pv.h));
+  let w=Math.abs(px-ax),h=Math.abs(py-ay);const sx=px<ax?-1:1,sy=py<ay?-1:1;
+  if(r&&r>0){if(w/r>h)h=w/r;else w=h*r;const mw=sx<0?ax:pv.w-ax,mh=sy<0?ay:pv.h-ay;if(w>mw){w=mw;h=w/r}if(h>mh){h=mh;w=h*r}}
+  w=Math.max(16,w);h=Math.max(16,h);if(r&&r>0)h=w/r;return clampB({x:sx>0?ax:ax-w,y:sy>0?ay:ay-h,w,h})}
+function cropOut(){if(!$('cropOn').checked||!box||!pv.w)return null;if(box.x===0&&box.y===0&&box.w===pv.w&&box.h===pv.h)return null;return [box.x,box.y,box.w,box.h]}
+function draw(){
+  const cv=$('cv'),g=cv.getContext('2d');if(!pv.img)return;cv.width=pv.img.naturalWidth;cv.height=pv.img.naturalHeight;k=cv.width/(pv.w||cv.width);
+  g.drawImage(pv.img,0,0);
+  if(!box&&pv.w){ratio=parseRatio($('ratio').value);box=fit(ratio)}
+  if(box&&$('cropOn').checked){const x=box.x*k,y=box.y*k,w=box.w*k,h=box.h*k;
+    g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,cv.width,y);g.fillRect(0,y+h,cv.width,cv.height-y-h);g.fillRect(0,y,x,h);g.fillRect(x+w,y,cv.width-x-w,h);
+    g.strokeStyle='#22d3ee';g.lineWidth=3;g.strokeRect(x,y,w,h);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;
+    for(const f of [1/3,2/3]){g.beginPath();g.moveTo(x+w*f,y);g.lineTo(x+w*f,y+h);g.moveTo(x,y+h*f);g.lineTo(x+w,y+h*f);g.stroke()}
+    g.fillStyle='#8b5cf6';g.strokeStyle='#fff';g.lineWidth=2;for(const c of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){g.beginPath();g.rect(c[0]-12,c[1]-12,24,24);g.fill();g.stroke()}}
+  const c=cropOut();$('cropInfo').textContent=c?'Crop '+c[2]+'x'+c[3]+' px at ('+c[0]+', '+c[1]+') - applied to every screenshot, exact source pixels.':'Crop: off (full frame). Load the preview below to place a crop box.'}
+function pt(e){const r=$('cv').getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*pv.w,y:(e.clientY-r.top)/r.height*pv.h,scale:pv.w/r.width}}
+function hit(p){if(!box)return null;const tol=28*p.scale;
+  const cs={nw:[box.x,box.y],ne:[box.x+box.w,box.y],sw:[box.x,box.y+box.h],se:[box.x+box.w,box.y+box.h]};
+  for(const n in cs)if(Math.abs(p.x-cs[n][0])<=tol&&Math.abs(p.y-cs[n][1])<=tol)return {c:n};
+  if(p.x>box.x&&p.x<box.x+box.w&&p.y>box.y&&p.y<box.y+box.h)return {m:1};return null}
+$('cv').addEventListener('pointerdown',e=>{$('cv').focus();if(!$('cropOn').checked||!box||!pv.w)return;const p=pt(e);let h=hit(p);
+  if(!h){box=clampB({x:p.x,y:p.y,w:16,h:16});h={c:'se'}}drag={h:h,p:p,b:Object.assign({},box)};$('cv').setPointerCapture(e.pointerId)});
+$('cv').addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);
+  if(drag.h.m)box=clampB({x:drag.b.x+p.x-drag.p.x,y:drag.b.y+p.y-drag.p.y,w:drag.b.w,h:drag.b.h});else box=corner(drag.b,drag.h.c,p.x,p.y,ratio);draw()});
+$('cv').addEventListener('pointerup',()=>{drag=null});
+$('cv').addEventListener('wheel',e=>{if(!$('cropOn').checked||!box)return;e.preventDefault();const f=e.deltaY<0?1.06:1/1.06,cx=box.x+box.w/2,cy=box.y+box.h/2;
+  let w=box.w*f,h=ratio&&ratio>0?w/ratio:box.h*f;if(w>pv.w){w=pv.w;h=ratio&&ratio>0?w/ratio:h}if(h>pv.h){h=pv.h;w=ratio&&ratio>0?h*ratio:w}
+  box=clampB({x:cx-w/2,y:cy-h/2,w:w,h:h});draw()},{passive:false});
+$('cropOn').onchange=draw;
+$('ratio').onchange=()=>{ratio=parseRatio($('ratio').value);if(ratio!==null&&ratio<0){box=fit('orig')}else if(!box){box=fit(ratio)}else{box=enforce(box,ratio)}$('cropOn').checked=true;draw()};
+$('cropReset').onclick=()=>{ratio=parseRatio($('ratio').value);box=fit(ratio);draw()};
+</script></body></html>

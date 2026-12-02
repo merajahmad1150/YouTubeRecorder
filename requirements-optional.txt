@@ -1,0 +1,6 @@
+# Optional extras - a failure here never stops the app.
+# drag a link from the browser onto the link boxes
+tkinterdnd2>=0.4
+# face rating for the screenshot finder (eyes open, expression, looking at the camera).
+# The 3.7 MB model file itself is downloaded on first use into models\ (never committed to Git).
+mediapipe>=0.10.14,<0.11

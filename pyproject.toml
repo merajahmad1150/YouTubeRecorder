@@ -1,0 +1,22 @@
+[project]
+name = "youtube-recorder"
+version = "2.4.0"
+description = "Record exact parts of YouTube videos and pick the best screenshots - Windows, CPU-only friendly"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "websocket-client>=1.8",
+    "flask>=3.0",
+    "waitress>=3.0",
+    "numpy>=1.26",
+    "yt-dlp[default]>=2026.7.4",
+    "streamlink>=8.0",
+]
+
+[project.optional-dependencies]
+faces = ["mediapipe>=0.10.14,<0.11"]
+dragdrop = ["tkinterdnd2>=0.4"]
+
+[tool.uv]
+package = false   # this is an application folder, not an installable library

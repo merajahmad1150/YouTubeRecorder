@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><title>mock yt</title></head>
+<body style="margin:0;background:#000">
+<div id="movie_player" class="html5-video-player" style="width:640px;height:360px"><video class="html5-main-video" width="640" height="360" muted></video></div>
+<script>
+(async () => {
+  const man = await (await fetch('manifest.json')).json();
+  const p = document.getElementById('movie_player'), v = p.querySelector('video');
+  let level = 'hd720', avail = ['hd720','large','medium'];
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const params = new URLSearchParams(location.search);
+  let startT = Number(params.get('t') || 0);
+  p.getAvailableQualityLevels = () => avail.concat(['auto']);
+  p.setPlaybackQualityRange = (a, b) => { level = a; };
+  p.setPlaybackQuality = (a) => { level = a; };
+  p.getPlaybackQuality = () => level;
+  p.getCurrentTime = () => v.currentTime;
+  p.getDuration = () => man.duration;
+  p.getPlayerState = () => (v.paused ? 2 : 1);
+  p.getVideoData = () => ({ title: 'Mock stream', video_id: 'MOCK123', isLive: false });
+  p.playVideo = () => v.play(); p.pauseVideo = () => v.pause();
+  let epoch = 0;
+  p.seekTo = (t) => { v.currentTime = t; epoch++; window.__needReset = true; };
+  const ms = new MediaSource(); v.src = URL.createObjectURL(ms);
+  await new Promise(r => ms.addEventListener('sourceopen', r, {once: true}));
+  const vsb = ms.addSourceBuffer(man.video.mime), asb = ms.addSourceBuffer(man.audio.mime);
+  const fetchBuf = async (u) => (await fetch(u)).arrayBuffer();
+  const app = (sb, buf) => new Promise((res, rej) => { sb.addEventListener('updateend', res, {once: true}); sb.appendBuffer(buf); });
+  const vinit = await fetchBuf(man.video.init), ainit = await fetchBuf(man.audio.init);
+  async function feed(sb, track, init) {
+    let idx = Math.max(0, Math.floor(startT / 4)); let myEpoch = epoch; let first = true;
+    await app(sb, init.slice(0));
+    while (true) {
+      if (myEpoch !== epoch) {      // seek happened: flush and restart from the new position
+        myEpoch = epoch; while (sb.updating) await sleep(10);
+        try { sb.abort(); sb.remove(0, Infinity); while (sb.updating) await sleep(10); } catch (e) {}
+        idx = Math.max(0, Math.floor(v.currentTime / 4));
+        await app(sb, init.slice(0));         // re-append init after a seek (some players do this)
+      }
+      if (idx < track.segs.length && track.segs[idx].start < v.currentTime + 24) {
+        const buf = await fetchBuf(track.segs[idx].url);
+        if (myEpoch !== epoch) continue;
+        await app(sb, buf); idx++;
+      } else { if (idx >= track.segs.length) { await sleep(300); } else await sleep(100); }
+    }
+  }
+  v.currentTime = startT;
+  feed(vsb, man.video, vinit); feed(asb, man.audio, ainit);
+  window.__mock_ready = true;
+})();
+</script></body></html>

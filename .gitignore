@@ -1,0 +1,132 @@
+# =====================================================================================================
+#  .gitignore for YouTubeRecorder  -  anything personal, secret, big or machine-specific stays on your PC
+# =====================================================================================================
+
+# --- Python environments & caches (the launcher creates them inside the tool folder)
+.venv/
+.venv*/
+venv/
+env/
+.uv_cache/
+.uv_python/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.spec.bak
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- SECRETS & CREDENTIALS - never commit
+.env
+.env.*
+!.env.example
+config.local.json
+*.local.json
+*.key
+*.pem
+*.pfx
+*.p12
+credentials.json
+client_secret*.json
+token.json
+secrets.*
+cookies*.txt
+*cookies*.json
+*.cookies
+id_rsa*
+id_ed25519*
+# your own list of private words that the scanner must never let through
+scripts/*.local.txt
+PRIVATE_*
+
+# --- The recorder's own browser profile: YouTube / Google SIGN-IN COOKIES + gigabytes of cache - never commit
+browser_profile/
+**/browser_profile/
+User Data/
+Cookies
+Cookies-journal
+Login Data
+Login Data-journal
+Web Data
+Local State
+Secure Preferences
+Local Storage/
+Session Storage/
+IndexedDB/
+GPUCache/
+Code Cache/
+.tmp/
+scripts/.prepared
+
+# --- Personal / machine-specific configuration (created on first run, contains your folders)
+config/settings.json
+config/hw_cache.json
+config/browser_cache.json
+config/*.local.*
+!config/.gitkeep
+
+# --- Runtime data: logs, recordings, screenshots, temp files, test data
+logs/*
+!logs/.gitkeep
+recordings/*
+!recordings/.gitkeep
+ScreenShots/
+screenshots/
+output/
+outputs/
+temp/*
+!temp/.gitkeep
+_work/
+selftest_work/
+.backup/
+
+# --- Model weights and downloaded programs: downloaded on first run, never committed
+models/*
+!models/.gitkeep
+runtime/
+cache/
+.cache/
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.bin
+*.gguf
+*.h5
+*.pb
+*.task
+*.tflite
+
+# --- Large media and archives
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.m4a
+*.m4s
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.opus
+*.aac
+*.flv
+*.zip
+*.7z
+*.rar
+
+# --- Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Old folder name (renamed to ui/ in v2.4) - never publish a leftover copy
+/gui/
